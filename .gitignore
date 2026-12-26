@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+# local footage, renders and model weights never go into git
+outputs/
+data/
+datasets/
+models/
+*.onnx
+*.TS
+*.ts
+*.mov
+*.MOV
+# keep the small curated demo media
+!assets/**
+# Upwork texts and cover stay local (must come after the assets rule above)
+UPWORK.md
+DESCRIPTION.md
+assets/thumbnail_upwork.png

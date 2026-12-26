@@ -1,0 +1,64 @@
+# Dashcam Anonymizer configuration. Every key is optional; omitted keys keep the defaults shown here.
+# Usage: dashcam-anonymize clip.mp4 -c configs/default.yaml
+
+device: auto                  # auto | cuda | cpu
+
+faces:
+  enabled: true
+  model_path: ""              # empty = download YuNet (MIT) from the OpenCV model zoo
+  score_threshold: 0.7
+  nms_threshold: 0.3
+  input_scale: 0.75           # detection resolution relative to the frame
+  padding: 0.25
+  shape: ellipse              # rect | ellipse
+
+plates:
+  enabled: true
+  model: yolo-v9-t-640-license-plate-end2end
+  score_threshold: 0.25
+  tiles: [2, 1]               # [cols, rows] SAHI-style slicing of the full frame
+  tile_overlap: 0.15
+  vehicle_guided: true        # second pass on each vehicle crop from the scene detector
+  vehicle_score_threshold: 0.1
+  min_vehicle_px: 28
+  max_vehicle_crops: 6
+  padding: 0.15
+  shape: rect
+
+scene:                        # COCO detector shared by vehicle-guided plates and pedestrian heads
+  model: rf-detr-small-512-coco
+  score_threshold: 0.35
+  ego_max_width: 0.6          # wider "vehicles" are the camera car's own hood and are ignored
+
+person_heads:
+  enabled: true
+  score_threshold: 0.5
+  max_person_height: 260      # only people smaller than this (px) get the head fallback
+  head_fraction: 0.22
+  padding: 0.1
+  shape: ellipse
+
+temporal:
+  enabled: true
+  detect_every: 1             # 2-3 roughly halves/thirds the runtime; gaps are interpolated
+  iou_threshold: 0.15
+  max_gap: 12                 # frames bridged by interpolation between two detections
+  hold_forward: 8             # frames a lost track stays anonymized
+  hold_backward: 6            # frames before a track's first detection that are anonymized retroactively
+  hold_growth: 0.04
+  min_hits: 1                 # 1 = recall-first
+
+effect:
+  mode: blur                  # blur | pixelate | solid
+  blur_strength: 12
+  pixel_blocks: 6
+  solid_color: [32, 32, 32]
+  feather: true
+
+video:
+  codec: libx264              # h264_nvenc for NVIDIA hardware encoding
+  crf: 23
+  preset: medium
+  copy_audio: true
+  copy_data_streams: true     # carry GPS / subtitle / data tracks over when the container allows
+  max_seconds: null

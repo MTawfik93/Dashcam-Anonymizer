@@ -1,0 +1,16 @@
+# Second pre-label pass with the larger plate model. It finds dark and blurred plates the small one misses, and
+# mistakes more wheels and signs for plates, hence the higher thresholds. See configs/prelabel.yaml.
+faces:
+  enabled: false
+person_heads:
+  enabled: false
+plates:
+  model: yolo-v9-s-608-license-plate-end2end
+  score_threshold: 0.2
+  tiles: [3, 2]
+  tile_overlap: 0.2
+  vehicle_score_threshold: 0.15
+  min_vehicle_px: 20
+  max_vehicle_crops: 15
+scene:
+  score_threshold: 0.2

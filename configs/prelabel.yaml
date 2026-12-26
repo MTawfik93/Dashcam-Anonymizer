@@ -1,0 +1,15 @@
+# Slow, high-recall plate settings for pre-labeling frames (scripts/extract_frames.py). Not for rendering videos:
+# it produces more false boxes on purpose, because deleting a box is quicker than noticing a missing one.
+faces:
+  enabled: false
+person_heads:
+  enabled: false
+plates:
+  score_threshold: 0.12
+  tiles: [3, 2]
+  tile_overlap: 0.2
+  vehicle_score_threshold: 0.06
+  min_vehicle_px: 20
+  max_vehicle_crops: 15
+scene:
+  score_threshold: 0.2

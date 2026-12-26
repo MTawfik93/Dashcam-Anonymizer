@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dashcam-anonymizer"
+version = "0.1.0"
+description = "Blur faces and license plates in dashcam footage with temporally stable, recall-first tracking."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Mohamed Tawfik" }]
+keywords = ["computer-vision", "privacy", "anonymization", "dashcam", "gdpr", "onnx"]
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python>=4.10",
+    "onnxruntime>=1.18",
+    "open-image-models>=0.6",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+gpu = ["onnxruntime-gpu>=1.20"]
+app = ["gradio>=5.0"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+dashcam-anonymize = "dashcam_anonymizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["models: tests that download and run the real ONNX models"]

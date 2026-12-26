@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Review labels</title>
+<style>
+*{box-sizing:border-box} body{margin:0;height:100vh;display:flex;flex-direction:column;background:#15171a;color:#e8e8e8;font:14px system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;background:#1f2226}
+button,select{background:#33383f;color:inherit;border:1px solid #4a5059;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+button.go{background:#1f7a45;border-color:#2b9a5a;font-weight:600} #bar{flex:1;min-width:80px;height:8px;background:#33383f;border-radius:4px;overflow:hidden}
+#fill{height:100%;background:#2b9a5a;width:0} main{flex:1;min-height:0;position:relative} canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+footer{padding:6px 12px;background:#1f2226;color:#b5bac1} kbd{background:#33383f;border-radius:4px;padding:1px 6px;color:#fff}
+#msg{color:#ff8a80;font-weight:600} #name{color:#b5bac1}
+</style></head><body>
+<header><button id="prev">← Back</button><button id="done" class="go">Done, next (Enter)</button><button id="del">Delete box</button>
+<button id="undo">Undo</button><button id="fit">Whole frame</button><select id="cls" hidden></select>
+<span id="count"></span><div id="bar"><div id="fill"></div></div><span id="state"></span><span id="name"></span><span id="msg" role="alert"></span></header>
+<main><canvas id="c"></canvas></main>
+<footer><b>Drag</b> to draw a missing plate · <b>click</b> a box, then <kbd>Del</kbd> to remove it · <b>wheel</b> to zoom · <b>right-drag</b> to move ·
+<kbd>Enter</kbd> done, next · <kbd>←</kbd> <kbd>→</kbd> browse · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>0</kbd> whole frame · <kbd>H</kbd> hide boxes</footer>
+<script>
+const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d');
+let F=[],C=[],i=0,sel=-1,img=new Image(),v={s:1,x:0,y:0},drag=null,hist=[],hide=false,chain=Promise.resolve();
+const cur=()=>F[i], fail=t=>$('msg').textContent=t;
+function save(f){ // saves run one after another, so an older state never overwrites a newer one
+  const body=JSON.stringify({name:f.name,boxes:f.boxes,reviewed:f.reviewed});
+  chain=chain.then(()=>fetch('/save',{method:'POST',body})).then(r=>{if(!r.ok)throw 0;fail('')}).catch(()=>fail('NOT SAVED: is the review program still running?'));
+  return chain;
+}
+function fit(){const w=cv.clientWidth,h=cv.clientHeight;if(!img.naturalWidth)return;v.s=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+  v.x=(w-img.naturalWidth*v.s)/2;v.y=(h-img.naturalHeight*v.s)/2;draw()}
+function draw(){const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;g.setTransform(r,0,0,r,0,0);
+  if(!img.complete||!img.naturalWidth)return;const W=img.naturalWidth,H=img.naturalHeight;g.imageSmoothingEnabled=v.s<3;g.drawImage(img,v.x,v.y,W*v.s,H*v.s);
+  if(!hide)cur().boxes.forEach(([c,x,y,w,h],k)=>{g.lineWidth=k===sel?3:1.5;g.strokeStyle=k===sel?'#ffd600':c===1?'#00e676':'#40c4ff';
+    const p=2;g.strokeRect(v.x+(x-w/2)*W*v.s-p,v.y+(y-h/2)*H*v.s-p,w*W*v.s+2*p,h*H*v.s+2*p)});
+  if(drag&&drag.kind==='new'){g.strokeStyle='#ffd600';g.lineWidth=1.5;g.strokeRect(drag.x,drag.y,drag.x2-drag.x,drag.y2-drag.y)}}
+function info(){const n=F.filter(f=>f.reviewed).length;$('count').textContent=`${n} of ${F.length} done`;$('fill').style.width=100*n/F.length+'%';
+  $('state').textContent=`Frame ${i+1} · ${cur().boxes.length} box${cur().boxes.length===1?'':'es'}${cur().reviewed?' · done ✓':''}`;$('name').textContent=cur().name}
+function show(k){i=Math.max(0,Math.min(F.length-1,k));sel=-1;hist=[];drag=null;const im=new Image();im.onload=()=>{if(im===img)fit()};
+  im.onerror=()=>{if(im===img)fail('Image could not be loaded')};img=im;im.src='/image/'+encodeURIComponent(cur().name);draw();info();
+  if(F[i+1])new Image().src='/image/'+encodeURIComponent(F[i+1].name)}
+function edit(fn){hist.push(JSON.stringify(cur().boxes));fn();save(cur());draw();info()}
+function del(){if(sel>=0)edit(()=>{cur().boxes.splice(sel,1);sel=-1})}
+function undo(){if(hist.length){cur().boxes=JSON.parse(hist.pop());sel=-1;save(cur());draw();info()}}
+function done(){const f=cur();f.reviewed=true;save(f);const n=F.findIndex((q,k)=>k>i&&!q.reviewed),m=n<0?F.findIndex(q=>!q.reviewed):n;
+  if(m<0){info();chain.then(()=>{if(!$('msg').textContent)$('state').textContent='All frames are done. You can close this page.'})}else show(m)}
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function hit(px,py){const W=img.naturalWidth*v.s,H=img.naturalHeight*v.s;let best=-1,a=1e9;cur().boxes.forEach(([c,x,y,w,h],k)=>{
+  if(Math.abs(px-v.x-x*W)<=w*W/2+5&&Math.abs(py-v.y-y*H)<=h*H/2+5&&w*h<a){a=w*h;best=k}});return best}
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{if(!img.naturalWidth)return;const[x,y]=pos(e);cv.setPointerCapture(e.pointerId);drag=e.button===0?{kind:'new',x,y,x2:x,y2:y}:{kind:'pan',x,y}};
+cv.onpointermove=e=>{if(!drag)return;const[x,y]=pos(e);if(drag.kind==='pan'){v.x+=x-drag.x;v.y+=y-drag.y;drag.x=x;drag.y=y}else{drag.x2=x;drag.y2=y}draw()};
+cv.onpointercancel=()=>{drag=null;draw()};
+cv.onpointerup=()=>{const d=drag;drag=null;if(!d||d.kind==='pan')return draw();
+  if(Math.hypot(d.x2-d.x,d.y2-d.y)<5){sel=hide?-1:hit(d.x,d.y);return draw()}
+  const W=img.naturalWidth*v.s,H=img.naturalHeight*v.s,k=t=>Math.max(0,Math.min(1,t));
+  const x1=k((Math.min(d.x,d.x2)-v.x)/W),x2=k((Math.max(d.x,d.x2)-v.x)/W),y1=k((Math.min(d.y,d.y2)-v.y)/H),y2=k((Math.max(d.y,d.y2)-v.y)/H);
+  if((x2-x1)*img.naturalWidth<3||(y2-y1)*img.naturalHeight<3)return draw();
+  hide=false;edit(()=>{cur().boxes.push([+$('cls').value,(x1+x2)/2,(y1+y2)/2,x2-x1,y2-y1]);sel=cur().boxes.length-1})};
+cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e),k=Math.max(.2,Math.min(20,v.s*Math.exp(-e.deltaY*.0015)))/v.s;v.x=x-(x-v.x)*k;v.y=y-(y-v.y)*k;v.s*=k;draw()},{passive:false});
+onkeydown=e=>{if(!F.length||e.target.tagName==='SELECT')return;const k=e.key;if(k==='Enter'){if(!e.repeat)done()}else if(k==='ArrowLeft')show(i-1);else if(k==='ArrowRight')show(i+1);
+  else if(k==='Delete'||k==='Backspace')del();else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z')undo();else if(k==='0')fit();
+  else if(k.toLowerCase()==='h'){hide=!hide;draw()}else if(k==='Escape'){sel=-1;draw()}else return;e.preventDefault()};
+$('prev').onclick=()=>show(i-1);$('done').onclick=done;$('del').onclick=del;$('undo').onclick=undo;$('fit').onclick=fit;
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));new ResizeObserver(fit).observe(cv);
+fetch('/index').then(r=>r.json()).then(d=>{F=d.frames;C=d.classes;C.forEach((n,k)=>$('cls').add(new Option('Draw: '+n,k)));$('cls').value=C.indexOf('plate')<0?0:C.indexOf('plate');
+  $('cls').hidden=C.length<2;const n=F.findIndex(f=>!f.reviewed);show(n<0?0:n)}).catch(()=>fail('Could not load the frames'));
+</script></body></html>
