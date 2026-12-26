@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Blur faces and license plates in dashcam footage with temporally stable, recall-first tracking."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [{ name = "Mohamed Tawfik" }]
 keywords = ["computer-vision", "privacy", "anonymization", "dashcam", "gdpr", "onnx"]
 dependencies = [

@@ -8,9 +8,9 @@
 Per-frame detectors are combined with a tracker that fills in the frames they miss. It runs on your own machine, on GPU
 or CPU, keeps the audio, and needs no cloud API.
 
-![CI](https://github.com/YOUR_GITHUB_USERNAME/dashcam-anonymizer/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/MTawfik93/Dashcam-Anonymizer/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%E2%80%933.12-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-Apache--2.0-green)
 ![Models](https://img.shields.io/badge/models-MIT%20%2F%20Apache--2.0-brightgreen)
 
 <p align="center">
@@ -175,8 +175,8 @@ flowchart LR
 ## Quickstart
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/dashcam-anonymizer.git
-cd dashcam-anonymizer
+git clone https://github.com/MTawfik93/Dashcam-Anonymizer.git
+cd Dashcam-Anonymizer
 pip install -e ".[app]"            # CPU
 pip install -e ".[app,gpu]"        # NVIDIA GPU (see note below)
 ```
@@ -320,10 +320,10 @@ tests/           54 unit tests (no model downloads needed)
 | Faces | [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (OpenCV zoo) | MIT |
 | Plates | YOLOv9-t 640 end-to-end, from [open-image-models](https://github.com/ankandrew/open-image-models) | MIT |
 | Vehicles & people | [RF-DETR](https://github.com/roboflow/rf-detr) small (COCO), ONNX export from open-image-models | Apache-2.0 |
-| This code | — | MIT |
+| This code | — | Apache-2.0 |
 
 No AGPL dependencies are used, so the tool can be embedded in proprietary products.
 
 ## License
 
-MIT © 2026 Mohamed Tawfik
+[Apache-2.0](LICENSE) © 2026 Mohamed Tawfik
