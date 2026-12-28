@@ -7,7 +7,7 @@ import pytest
 
 from dashcam_anonymizer.config import AnonymizerConfig
 from dashcam_anonymizer.detectors import PLATE, Detections
-from dashcam_anonymizer.live import FolderSource, LiveSession, camera_of, list_clips
+from dashcam_anonymizer.live import FolderSource, LiveSession, _Rate, camera_of, list_clips
 from dashcam_anonymizer.pipeline import Anonymizer
 
 from .conftest import ScriptedDetector
@@ -178,3 +178,11 @@ def test_live_requires_temporal_smoothing(tmp_path):
     cfg.temporal.enabled = False
     with pytest.raises(ValueError, match="temporal"):
         LiveSession(Anonymizer(cfg, detector=ScriptedDetector({})), FolderSource(tmp_path))
+
+
+def test_rate_survives_two_frames_at_the_same_clock_reading(monkeypatch):
+    monkeypatch.setattr("dashcam_anonymizer.live.time.perf_counter", lambda: 5.0)
+    rate = _Rate()
+    rate.tick()
+    rate.tick()
+    assert rate.value() == 0.0

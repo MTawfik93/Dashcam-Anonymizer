@@ -137,14 +137,15 @@ class _Rate:
         self._times: deque[float] = deque()
 
     def tick(self) -> None:
-        self._times.append(time.monotonic())
+        self._times.append(time.perf_counter())
 
     def value(self) -> float:
-        now = time.monotonic()
+        now = time.perf_counter()
         times = [t for t in list(self._times) if now - t <= self.window]
         while self._times and now - self._times[0] > self.window:
             self._times.popleft()
-        return (len(times) - 1) / (times[-1] - times[0]) if len(times) > 1 else 0.0
+        span = times[-1] - times[0] if times else 0.0
+        return (len(times) - 1) / span if span > 0 else 0.0
 
 
 class _Stopped(Exception):
@@ -183,13 +184,13 @@ class LiveSession:
         self._seq = 0
         self._latency = self._min_latency = 0.0
         self._display_rate, self._detect_rate = _Rate(), _Rate()
-        self._last_viewed = time.monotonic()
+        self._last_viewed = time.perf_counter()
         self._threads = [threading.Thread(target=self._guard, args=(fn,), name=f"live-{name}", daemon=True)
                          for name, fn in (("producer", self._produce), ("presenter", self._present))]
 
     # ------------------------------------------------------------------ public API
     def start(self) -> LiveSession:
-        self._last_viewed = time.monotonic()
+        self._last_viewed = time.perf_counter()
         for t in self._threads:
             t.start()
         return self
@@ -219,7 +220,7 @@ class LiveSession:
         """JPEG frames until the session ends. The last one is repeated every second while nothing is new."""
         seen = 0
         while True:
-            self._last_viewed = time.monotonic()
+            self._last_viewed = time.perf_counter()
             with self._new_frame:
                 self._new_frame.wait_for(lambda last=seen: self._seq != last or not self.running, timeout=1.0)
                 jpeg, changed, seen = self._jpeg, self._seq != seen, self._seq
@@ -247,7 +248,7 @@ class LiveSession:
             self._new_frame.notify_all()
 
     def _check(self) -> None:
-        if self.idle_timeout is not None and time.monotonic() - self._last_viewed > self.idle_timeout:
+        if self.idle_timeout is not None and time.perf_counter() - self._last_viewed > self.idle_timeout:
             LOGGER.info("No viewer for %.0f s, stopping the live stream", self.idle_timeout)
             self._stop.set()
         if self._stop.is_set():
@@ -297,7 +298,7 @@ class LiveSession:
                     if not self.stats.clips_played:  # the first inference is slow; do it before the clock starts
                         size = (reader.info.height, reader.info.width, 3)
                         self._result(pool.submit(self.anonymizer.detector.detect, np.zeros(size, np.uint8)))
-                    clock = self._play(reader, pool, max(clock, time.monotonic()))
+                    clock = self._play(reader, pool, max(clock, time.perf_counter()))
                 self.stats.clips_played += 1
         self._put(("done",))
 
@@ -310,13 +311,13 @@ class LiveSession:
         frame = reader.read()
         while frame is not None:
             self._check()
-            now = time.monotonic()
+            now = time.perf_counter()
             if clock > now:
                 self._stop.wait(clock - now)
             shown_at = clock
             clock += interval
             skipped = 0
-            while time.monotonic() - clock > self.MAX_LAG_S and reader.skip():
+            while time.perf_counter() - clock > self.MAX_LAG_S and reader.skip():
                 clock += interval
                 skipped += 1
             self.stats.dropped += skipped
@@ -388,7 +389,7 @@ class LiveSession:
             ok, jpeg = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality])
             if not ok:
                 raise RuntimeError("JPEG encoding failed")
-            wait = shot.time + self._latency - time.monotonic()
+            wait = shot.time + self._latency - time.perf_counter()
             if wait > 0:
                 self._stop.wait(wait)
                 # Win the delay back slowly after a busy spell; unnoticeable in the picture.
